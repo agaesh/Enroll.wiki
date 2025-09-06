@@ -1,11 +1,15 @@
-Backend Upcoming Feature 
+# Backend Upcoming Features
 
-1. **Semester Setup**
+## 1. Semester Setup
 
-   * Create `Semester` model + APIs (`create`, `list`, `activate/deactivate`).
-   * Link semester with courses/programs.
+* **Features**:
 
-Semester table Structure
+  * Create `Semester` model + APIs (`create`, `list`, `activate/deactivate`).
+  * Link semester with courses/programs.
+
+* **Semester Table Structure**:
+
+```sql
 CREATE TABLE Semester (
     id INT PRIMARY KEY AUTO_INCREMENT,
     semester_name VARCHAR(40) NOT NULL,
@@ -20,16 +24,30 @@ CREATE TABLE Semester (
     CONSTRAINT fk_semester_program FOREIGN KEY (intake_id) REFERENCES program_courses(id),
     CONSTRAINT uq_program_semester UNIQUE (intake_id, seq_no) -- prevent duplicates
 );
+```
 
+---
 
-2. **Section Setup**
+## 2. Section Setup
 
-   * Create `Section` model (e.g., class group under a course/program).
-   * Link section → course/program → semester.
-   * APIs to assign students into sections.
+* **Features**:
 
-3. **Enrollment**
+  * Create `Section` model (e.g., class group under a course/program).
+  * Link section → course/program → semester.
+  * APIs to assign students into sections.
 
-   * **Course Enrollment** → student ↔ course ↔ semester (+section if needed).
-   * **Program Enrollment** → student ↔ program ↔ semester (+auto-assign courses).
-   * APIs for enroll, drop, and track progress.
+---
+
+## 3. Enrollment
+
+* **Course Enrollment**:
+
+  * student ↔ course ↔ semester (+section if needed).
+* **Program Enrollment**:
+
+  * student ↔ program ↔ semester (+auto-assign courses).
+* **Features**:
+
+  * APIs for enrollment management.
+  * Validation to prevent duplicate enrollments.
+rop, and track progress.
