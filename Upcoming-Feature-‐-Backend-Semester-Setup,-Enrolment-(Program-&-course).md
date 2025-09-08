@@ -51,6 +51,9 @@ CREATE TABLE sections (
         REFERENCES program_courses(id),
     CONSTRAINT fk_section_semester FOREIGN KEY (semester_id) 
         REFERENCES Semester(id),
+    CONSTRAINT fk_section_semester FOREIGN KEY (semester_id) 
+        REFERENCES Semester(id)
+
 
     -- Prevent duplicate section names within the same course & semester
     CONSTRAINT uq_section UNIQUE (course_id, semester_id, section_name)
@@ -79,6 +82,7 @@ CREATE TABLE enrollments (
     student_id INT NOT NULL,
     course_id INT NOT NULL,
     semester_id INT NOT NULL,
+    section_id INT NULL,
     enrollment_date DATE DEFAULT CURRENT_DATE,
     status ENUM('ACTIVE', 'DISABLE', 'COMPLETE', 'DELETE') DEFAULT 'ACTIVE',
     grade VARCHAR(5),
@@ -92,6 +96,8 @@ CREATE TABLE enrollments (
         REFERENCES program_courses(id),
     CONSTRAINT fk_enrollment_semester FOREIGN KEY (semester_id) 
         REFERENCES Semester(id),
+    CONSTRAINT fk_enrollment_section FOREIGN KEY (section_id) 
+        REFERENCES Sections(id)
 
     -- Composite unique key to avoid duplicate enrollments
     CONSTRAINT uq_enrollment UNIQUE (student_id, course_id, semester_id)
