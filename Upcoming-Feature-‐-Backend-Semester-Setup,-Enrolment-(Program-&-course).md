@@ -36,6 +36,27 @@ CREATE TABLE Semester (
   * Link section → course/program → semester.
   * APIs to assign students into sections.
 
+```sql
+CREATE TABLE sections (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    section_name VARCHAR(50) NOT NULL, -- e.g., "Section A", "Group 1"
+    course_id INT NOT NULL,
+    semester_id INT NOT NULL,
+    capacity INT, -- optional, how many students max
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    remarks VARCHAR(255),
+
+    CONSTRAINT fk_section_course FOREIGN KEY (course_id) 
+        REFERENCES program_courses(id),
+    CONSTRAINT fk_section_semester FOREIGN KEY (semester_id) 
+        REFERENCES Semester(id),
+
+    -- Prevent duplicate section names within the same course & semester
+    CONSTRAINT uq_section UNIQUE (course_id, semester_id, section_name)
+);
+```
+
 ---
 
 ## 3. Enrollment
@@ -51,3 +72,28 @@ CREATE TABLE Semester (
   * APIs for enrollment management.
   * Validation to prevent duplicate enrollments.
 rop, and track progress.
+
+```sql
+CREATE TABLE enrollments (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    student_id INT NOT NULL,
+    course_id INT NOT NULL,
+    semester_id INT NOT NULL,
+    enrollment_date DATE DEFAULT CURRENT_DATE,
+    status ENUM('ACTIVE', 'DISABLE', 'COMPLETE', 'DELETE') DEFAULT 'ACTIVE',
+    grade VARCHAR(5),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    remarks VARCHAR(255),
+
+    CONSTRAINT fk_enrollment_student FOREIGN KEY (student_id) 
+        REFERENCES students(student_id),
+    CONSTRAINT fk_enrollment_course FOREIGN KEY (course_id) 
+        REFERENCES program_courses(id),
+    CONSTRAINT fk_enrollment_semester FOREIGN KEY (semester_id) 
+        REFERENCES Semester(id),
+
+    -- Composite unique key to avoid duplicate enrollments
+    CONSTRAINT uq_enrollment UNIQUE (student_id, course_id, semester_id)
+);
+```
