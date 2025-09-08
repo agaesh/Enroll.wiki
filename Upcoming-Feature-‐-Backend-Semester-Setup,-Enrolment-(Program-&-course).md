@@ -53,8 +53,6 @@ CREATE TABLE sections (
         REFERENCES Semester(id),
     CONSTRAINT fk_section_semester FOREIGN KEY (semester_id) 
         REFERENCES Semester(id)
-
-
     -- Prevent duplicate section names within the same course & semester
     CONSTRAINT uq_section UNIQUE (course_id, semester_id, section_name)
 );
@@ -98,7 +96,6 @@ CREATE TABLE enrollments (
         REFERENCES Semester(id),
     CONSTRAINT fk_enrollment_section FOREIGN KEY (section_id) 
         REFERENCES Sections(id)
-
     -- Composite unique key to avoid duplicate enrollments
     CONSTRAINT uq_enrollment UNIQUE (student_id, course_id, semester_id)
 );
