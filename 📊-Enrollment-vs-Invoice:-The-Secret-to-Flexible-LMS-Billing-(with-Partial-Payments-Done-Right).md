@@ -1,10 +1,3 @@
-Got it, Agaesh — you’re absolutely right.
-Let’s rewrite this with the **same philosophy**, but now explaining **why you moved away from multiple-invoice design** and instead use **one invoice header + multiple details + separate payments table**.
-
-Here’s how I’d adjust your write-up while keeping everything you already wrote, but emphasizing *why* you made the switch:
-
----
-
 # 🏗️ How I Designed EnrollNow LMS Billing
 
 When I was designing **EnrollNow LMS Billing**, I faced a problem most LMS systems have — they mix up **pricing** and **billing**.
