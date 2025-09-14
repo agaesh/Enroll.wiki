@@ -101,6 +101,51 @@ This avoids data drift and ensures your numbers always add up (even years later)
 
 ---
 
+Ah, I see your concern clearly now, Agaesh — and you’re right to think about this.
+Yes, **your table design allows adding another invoice line for a fully paid enrollment**, because there’s no safeguard at the database level to stop it.
+
+But this is **not a schema problem** — it’s a **business logic problem**.
+The database should stay flexible, but your **application logic** (backend code) must check before inserting a new `invoice_details` record.
+
+---
+
+### ✅ How to Prevent Over-Invoicing
+
+Before creating a new invoice line for an `enrollment_id`, your backend should:
+
+1. **Get total amount already invoiced:**
+
+   ```sql
+   SELECT SUM(line_total) AS total_invoiced
+   FROM invoice_details
+   WHERE enrollment_id = :enrollment_id;
+   ```
+
+2. **Compare against full price (unit\_price or enrollment table price):**
+
+   * If `total_invoiced >= full_price` → **block new invoice** (or only allow CN/DN).
+   * If `total_invoiced < full_price` → allow adding invoice for remaining balance only.
+
+---
+
+### 🛡️ Why You Should NOT Enforce This with a DB Constraint
+
+* Sometimes you *need* to issue extra invoices (e.g., penalty, reactivation fee).
+* CN/DN need to reference old invoices even if enrollment was fully paid.
+* Business rules might change (installment plans, discounts, waivers).
+
+So leave the database open and **control this through backend validations**.
+
+---
+
+### Recommended Pattern for Safety
+
+* Store **`charged_price`** (or `base_price` from enrollment table) per enrollment.
+* Always **compute balance = charged\_price – SUM(line\_total)**.
+* Block invoice creation if balance ≤ 0 (unless it’s a CN/DN).
+
+---
+
 ## 🎁 5. Promotions & Discounts
 
 Promos live at the **enrollment level** (because they define the committed price).
