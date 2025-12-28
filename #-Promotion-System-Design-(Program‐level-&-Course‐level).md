@@ -36,7 +36,6 @@ CREATE TABLE promotion (
         ON UPDATE CURRENT_TIMESTAMP
 );
 ```
-
 ---
 
 ## 2. Promotion Setup Schema
@@ -46,7 +45,7 @@ Links promotions to **specific courses or programs**.
 ### Table: `promotion_setup`
 
 ```sql
-CREATE TABLE promotion_setup (
+CREATE TABLE programcourse_promotion (
     setup_id INT AUTO_INCREMENT PRIMARY KEY,
     promotion_id INT NOT NULL,
     course_or_program_id INT NOT NULL,
