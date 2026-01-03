@@ -1,69 +1,39 @@
-# Program Pricing Requirement & History Management
-
-## Purpose
-The Program Pricing system defines how course and resource fees are managed, tracked, and versioned. The system must handle:
-
-- Flat course fees
-- Resource-based fees (labs, exams, materials)
-- Price changes over time
-- Full historical tracking
-
-This ensures **billing accuracy**, **auditability**, and **immutability of past charges**.
-
----
-
-## Problem Statement
-Pricing is not static. Over time:
-
-- Course flat fees may increase or decrease
-- Lab fees may change
-- Resource fees may be added, removed, or updated
-
-Overwriting pricing records leads to:
-
-- Incorrect student billing
-- Broken financial reports
-- Loss of audit trail
-
-**Solution:** Preserve pricing history via versioned records.
-
----
-
-## Design Principles
-1. Prices are **time-based facts**
-2. **Historical prices are never overwritten**
-3. Every price change creates a **new record**
-4. Historical prices must always be queryable
-5. **Pricing setup is separate from enrollment records**
-
----
-
-## Pricing Scope
-The system supports:
-
-- Flat course fees
-- Lab fees
-- Resource/material fees
-- Exam fees
-- Any additional chargeable items
-
-All fees follow the **same versioning rules**.
-
----
-
-## ProgramPricing Table
-The **ProgramPricing** table stores all pricing types and maintains a complete history.
-
-```sql
-CREATE TABLE ProgramPricing (
+<html>
+<body>
+<!--StartFragment--><html><head></head><body><h1>Program Pricing Requirement &amp; History Management</h1><h2>Purpose</h2><p>The Program Pricing system defines how course and resource fees are managed, tracked, and versioned. The system must handle:</p><ul><li><p>Flat course fees</p></li><li><p>Resource-based fees (labs, exams, materials)</p></li><li><p>Price changes over time</p></li><li><p>Full historical tracking</p></li></ul><p>This ensures <strong>billing accuracy</strong>, <strong>auditability</strong>, and <strong>immutability of past charges</strong>.</p><hr><h2>Problem Statement</h2><p>Pricing is not static. Over time:</p><ul><li><p>Course flat fees may increase or decrease</p></li><li><p>Lab fees may change</p></li><li><p>Resource fees may be added, removed, or updated</p></li></ul><p>Overwriting pricing records leads to:</p><ul><li><p>Incorrect student billing</p></li><li><p>Broken financial reports</p></li><li><p>Loss of audit trail</p></li></ul><p><strong>Solution:</strong> Preserve pricing history via versioned records.</p><hr><h2>Design Principles</h2><ol><li><p>Prices are <strong>time-based facts</strong></p></li><li><p><strong>Historical prices are never overwritten</strong></p></li><li><p>Every price change creates a <strong>new record</strong></p></li><li><p>Historical prices must always be queryable</p></li><li><p><strong>Pricing setup is separate from enrollment records</strong></p></li></ol><hr><h2>Pricing Scope</h2><p>The system supports:</p><ul><li><p>Flat course fees</p></li><li><p>Lab fees</p></li><li><p>Resource/material fees</p></li><li><p>Exam fees</p></li><li><p>Any additional chargeable items</p></li></ul><p>All fees follow the <strong>same versioning rules</strong>.</p><hr><h2>Initial ProgramPricing Table (Early Design)</h2><p>The <strong>ProgramPricing</strong> table was initially designed to store all pricing types and maintain history.</p><pre><code class="language-sql">CREATE TABLE ProgramPricing (
     ID INT PRIMARY KEY AUTO_INCREMENT,
     ProgramID INT NOT NULL,                 -- Reference to the program the price belongs to
-    PricingScope VARCHAR(20) NOT NULL,      -- Indicates what the price applies to: COURSE or RESOURCE
-    ScopeReferenceID INT NOT NULL,          -- References ProgramCourse or ProgramResource
-    PricingType VARCHAR(20) NOT NULL,       -- Type of fee: FLAT, LAB, EXAM, MATERIAL, etc.
-    Price DECIMAL(10,2) NOT NULL,           -- Monetary value of the charge
-    IsMandatory BOOLEAN DEFAULT TRUE,       -- Indicates if the fee is compulsory
-    EffectiveFrom DATE NOT NULL,            -- Date the price becomes valid
-    EffectiveTo DATE DEFAULT NULL,          -- Date the price expires (NULL = active/current)
-    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP -- Timestamp of record creation
+    PricingScope VARCHAR(20) NOT NULL,      -- COURSE or RESOURCE
+    ScopeReferenceID INT NOT NULL,          -- ProgramCourse or ProgramResource
+    PricingType VARCHAR(20) NOT NULL,       -- FLAT, LAB, EXAM, MATERIAL, etc.
+    Price DECIMAL(10,2) NOT NULL,
+    IsMandatory BOOLEAN DEFAULT TRUE,
+    EffectiveFrom DATE NOT NULL,
+    EffectiveTo DATE DEFAULT NULL,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+</code></pre><p>This version worked conceptually but introduced ambiguity and tight coupling as the system evolved.</p><hr><h2>Overview (Final Design)</h2><p>This document describes the <strong>finalized pricing system design</strong> based strictly on the current implementation.<br>It explains <strong>why certain fields were removed</strong>, <strong>why new fields were introduced</strong>, and <strong>how the model logically converged</strong> into its final form.</p><p>The goal of this design is <strong>clarity, auditability, and long-term scalability</strong> — not short-term convenience.</p><hr><h2>Core Design Goal</h2><p>Pricing is treated as:</p><blockquote><p><strong>A time-based financial fact attached to an entity</strong></p></blockquote><p>Not a configuration flag.<br>Not a business rule.<br>Not an enrollment decision.</p><hr><h2>Why <code inline="">ProgramID</code> Was Removed</h2><h3>Original Assumption</h3><p>Early designs assumed:</p><ul><li><p>All pricing belongs to a <strong>program</strong></p></li><li><p>Courses, labs, and resources are secondary</p></li></ul><p>This assumption failed quickly.</p><h3>Problems Encountered</h3><ul><li><p>Course fees depend on <strong>program + course</strong></p></li><li><p>Lab fees depend on <strong>course</strong>, not program</p></li><li><p>Resource fees may belong to <strong>labs or courses</strong></p></li><li><p><code inline="">ProgramID</code> had only one real use but introduced:</p><ul><li><p>Ambiguous ownership</p></li><li><p>Hard-coded hierarchy</p></li><li><p>Increasing query complexity</p></li></ul></li></ul><h3>Final Decision</h3><p>Remove <code inline="">ProgramID</code>.</p><p>Introduce a generic ownership model:</p><pre><code class="language-text">ref_id → ProgramCourses.id
+</code></pre><p>Pricing now attaches to the <strong>actual owning entity</strong>.</p>
+Entity | Ownership
+-- | --
+Program tuition | PROGRAM
+Course tuition | COURSE
+Lab fee | LAB
+Resource fee | RESOURCE
+
+<p>Hierarchy resolves ownership — not column assumptions.</p><hr><h2>Why <code inline="">is_mandatory</code> Was Removed</h2><h3>Reality During Design</h3><p>At the pricing layer:</p><ul><li><p>“Mandatory” had no stable definition</p></li><li><p>It varied by:</p><ul><li><p>intake</p></li><li><p>enrollment rules</p></li><li><p>scholarships</p></li><li><p>policy changes</p></li></ul></li></ul><p>Embedding it early would:</p><ul><li><p>Freeze business assumptions</p></li><li><p>Force schema changes later</p></li><li><p>Mix enrollment logic into pricing</p></li></ul><h3>Final Decision</h3><p>Remove <code inline="">is_mandatory</code>.</p><p>Pricing answers <strong>one question only</strong>:</p><blockquote><p><em>What was the price at a given point in time?</em></p></blockquote><p>Mandatory vs optional belongs to <strong>enrollment rules</strong>, not pricing.</p><hr><h2>Why <code inline="">ref_type</code> Was Added (Critical)</h2><h3>Problem Without <code inline="">ref_type</code></h3><p>With only <code inline="">ref_id</code>:</p><ul><li><p>A pricing record exists</p></li><li><p>But its meaning is unclear:</p><ul><li><p>Program?</p></li><li><p>Course?</p></li><li><p>Lab?</p></li><li><p>Resource?</p></li></ul></li></ul><p>This leads to:</p><ul><li><p>Unsafe joins</p></li><li><p>Application-side guessing</p></li><li><p>Hidden coupling</p></li></ul><h3>Final Solution</h3><p>Add explicit semantic context:</p><pre><code class="language-sql">ref_type ENUM('PROGRAM','COURSE','LAB','RESOURCE')
+</code></pre><p>Now each pricing record is:</p><ul><li><p>Self-describing</p></li><li><p>Query-safe</p></li><li><p>Deterministic</p></li></ul><p>Without <code inline="">ref_type</code>, the table is ambiguous.<br>With <code inline="">ref_type</code>, the table explains itself.</p><hr><h2>Final Pricing Table (Implemented)</h2><pre><code class="language-sql">ProgramCoursePricings
+---------------------
+id (PK)
+price_type            -- TUITION_FEE, LAB_FEE, MATERIAL_FEE, EXAM_FEE, FLAT_FEE, OTHER_FEE
+price
+effective_date
+effective_to          -- NULL = current active price
+ref_id                -- FK → ProgramCourses.id
+ref_type              -- PROGRAM / COURSE / LAB / RESOURCE
+createdAt
+updatedAt
+</code></pre><hr><h2>Unique Constraint (Version Control)</h2><pre><code class="language-sql">(ref_id, price_type, effective_date)
+</code></pre><p>This enforces:</p><ul><li><p>One price per entity per type per date</p></li><li><p>Clean historical timelines</p></li><li><p>Append-only pricing history</p></li></ul><p>Prices are <strong>never overwritten</strong> — only superseded.</p><hr><h2>Final Outcome</h2><p>This pricing system now:</p><ul><li><p>Treats pricing as <strong>immutable historical data</strong></p></li><li><p>Attaches prices to <strong>entities, not assumptions</strong></p></li><li><p>Preserves financial auditability</p></li><li><p>Avoids premature business rules</p></li><li><p>Scales without schema rewrites</p></li></ul><p>No magic columns.<br>No hidden logic.<br>No future cleanup migrations.</p><hr><h2>Final Design Principle</h2><blockquote><p><strong>Pricing is not a property.<br>It is a historical event attached to an entity.</strong></p></blockquote><p>This design is optimized to <strong>survive years of change</strong>, not just pass initial implementation.</p></body></html><!--EndFragment-->
+</body>
+</html>
